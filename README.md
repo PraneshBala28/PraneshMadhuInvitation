@@ -1,4 +1,4 @@
-# Bala invitation: an interactive cover experience
+# Pranesh and Madhu invitation: an interactive cover experience
 
 Open [index.html](index.html) directly in a modern browser, then tap **Open invitation** (or the cover) to open it and play [song/song.mp3](song/song.mp3). No server, build, packages, or internet connection is needed.
 
@@ -22,10 +22,10 @@ Other static hosts (Netlify, Vercel, Cloudflare Pages, any plain web server) wor
 ### Direct HTML playback (no server)
 
 1. Keep your MP3 at [song/song.mp3](song/song.mp3). To change the music, replace that file while keeping its name, then refresh.
-2. Open [index.html](index.html) directly and tap **Open invitation** or the cover. Music starts with that tap and loops continuously. The **Music/Pause** buttons also let you start or pause it independently.
+2. Open [index.html](index.html) directly and tap **Open invitation** or the cover. Music starts with that tap and loops continuously. The **Play music/Pause music** buttons also let you start or pause it independently.
 3. For other filenames or multiple songs, edit `localSongFiles` near the top of [music.js](music.js), for example `["welcome.mp3", "celebration.mp3"]`. Put those files directly in [song/](song/) and refresh. They play in the listed order and repeat the whole playlist; spaces and Unicode filenames are supported.
 
-Some embedded previews restrict direct local media loading. If playback fails, the button changes to **Choose**: select your song (or multiple songs) from the file picker. It uses local browser object URLs, not an upload or server, and loops the selected music. Cancelling leaves the selection unchanged. Selected-file access lasts for this page visit; after refreshing, a restricted preview may require choosing again.
+Some embedded previews restrict direct local media loading. If playback fails, the button changes to **Choose music**: select your song (or multiple songs) from the file picker. It uses local browser object URLs, not an upload or server, and loops the selected music. Cancelling leaves the selection unchanged. Selected-file access lasts for this page visit; after refreshing, a restricted preview may require choosing again.
 
 Every refresh starts silent until you open the invitation or tap Music. Opening starts playback immediately within that gesture, before the animation, to satisfy browser sound restrictions. If sound is blocked, tap Music again as prompted. Playback continues throughout the invitation sequence. Reopening the intro never restarts a playing song or overrides a manual pause; Escape dismisses the intro without starting music. Keep the entire project folder together when moving or sharing it. Browsers can play a known local audio file but cannot automatically discover arbitrary new filenames in a folder.
 
@@ -43,7 +43,7 @@ Server tests: `python3 -B -m unittest discover -s scripts -p 'test_serve.py'`.
 
 ## What is included
 
-- Faithful PNG renders of all three pages of [Bala.pdf](Bala.pdf), in [assets](assets/).
+- Faithful PNG renders of all three pages of [PraneshMadhuInvitation.pdf](PraneshMadhuInvitation.pdf), in [assets](assets/).
 - An introduction using the actual [illustrated invitation cover](assets/wrapper-front.png) on every load and refresh. Tapping it begins by turning the cover over. The former temple-door and Sketchfab introductions have been removed; the supplied temple image files remain untouched.
 - The original [banana-leaf cutout](assets/banana-leaves.png) over a slightly deeper sandalwood background, shared by the introduction and simulation. The background kolam has been removed; the supplied source image remains untouched. Leaves stay behind the paper and cannot intercept taps.
 - Stronger contact and cast shadows, closely stacked paper faces, and a fading lift-shadow layer. The folded tabs and pocket stay outside the inner card without exaggerated air gaps. Only the shadow layer's opacity animates, avoiding per-frame box-shadow interpolation and preserving the paper's 3D transforms.
@@ -53,10 +53,10 @@ Server tests: `python3 -B -m unittest discover -s scripts -p 'test_serve.py'`.
 - The card opens into a spread, then the camera zooms to the English upper half. The next action pans down to the Tamil lower half without turning the paper.
 - Reading views gently fade the neighbouring half as the camera moves, avoiding an extra white strip or a sudden pop when motion stops. Both halves are visible in the open spread.
 - The family-details back follows. The final action alone changes to perspective, turns the card face up, reinserts it, closes the top flap, and returns to a straight-on cover view.
-- Playback with longer pauses for reading, previous/next controls, 75–250% zoom, drag-to-pan while zoomed, and a Fit control. The slider and accessible minus/plus buttons adjust zoom in 5% steps. Reading views start at 100% Fit on phones and desktops, with the entire selected panel visible. Moving between English and Tamil preserves manually chosen zoom. Fit always maximizes the current complete panel or spread without cropping it.
-- A simple tap/click anywhere in the simulation advances exactly like Next. Drags over 8 pixels, long presses over 550 ms, cancelled gestures, multi-touch, and taps during animation do not advance it. Controls remain independent.
+- Playback with longer pauses for reading, previous/next controls, 75–250% zoom, drag-to-pan while zoomed, and a clearly bordered Fit button. Minus/plus buttons adjust zoom in 5% steps; the slider and two-finger pinch allow finer 1% adjustments. Pinching zooms the invitation around the fingers, not the surrounding controls; lifting one finger lets the other continue panning. Reading views start at 100% Fit on phones and desktops. Moving between English and Tamil preserves manually chosen zoom. Fit always maximizes the current complete panel or spread without cropping it.
+- A simple tap/click anywhere in the simulation advances exactly like Next, without a visible tap hint. Drags over 8 pixels, long presses over 550 ms, cancelled gestures, multi-touch, and taps during animation do not advance it. Controls remain independent. Pinch/drag transforms track fingers immediately; browser-level zoom remains available outside the simulation.
 - The original PDF remains available; Read artwork and its separate viewer have been removed. Full extracted print sheets are still preserved in [assets](assets/).
-- Shared bottom-right Music/Pause controls on the introduction and simulation, backed by the [song folder](song/) and a looping audio playlist. Sound starts with the first opening tap unless you have already used the music controls.
+- Shared bottom-right Play music/Pause music controls retain a musical-note icon and a visible label on every screen size. They use the [song folder](song/) and a looping audio playlist. Sound starts with the first opening tap unless you have already used the music controls.
 - Responsive portrait/landscape layouts, keyboard controls, and reduced-motion support. Left/right arrows navigate when focus is not on another interactive control. Enter/Space advance the focused simulation. Escape dismisses the cover introduction.
 
 Every refresh starts again at the cover introduction and the closed invitation. No browser storage is read or written; old visit preferences are ignored. **Invitation cover** can also replay the introduction without resetting your current reading position.
@@ -84,6 +84,7 @@ Simulation textures remove outer printer margins, including the 38-pixel white s
 ## Re-extracting the images on macOS
 
 The renderer uses built-in PDFKit and ImageIO. The crop script uses Pillow.
+The default source is [PraneshMadhuInvitation.pdf](PraneshMadhuInvitation.pdf); an alternate PDF and output folder can be passed as the renderer's first and second arguments.
 
 ```sh
 swift scripts/render-pdf.swift

@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#e5d3b2">
   <meta name="description" content="Open the illustrated cover and discover a traditional Tamil wedding invitation.">
   <title>The wedding invitation</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="music.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261208-controls">
+  <script src="music.js?v=20261208-controls" defer></script>
+  <script src="app.js?v=20261208-controls" defer></script>
 </head>
 <body>
   <main class="experience" id="experience" aria-label="Wedding invitation">
     <nav class="utilities" aria-label="Invitation resources">
       <button type="button" id="entrance-button">Invitation cover</button>
-      <a href="Bala.pdf" target="_blank" rel="noopener">Original PDF <span aria-hidden="true">↗</span></a>
+      <a href="PraneshMadhuInvitation.pdf" target="_blank" rel="noopener">Original PDF <span aria-hidden="true">↗</span></a>
     </nav>
 
     <section class="stage" id="stage" tabindex="0" role="button" aria-label="Invitation. Tap or press Enter to continue. Use the arrow keys to navigate; drag when zoomed to pan.">
@@ -63,7 +63,6 @@
       <div id="loading-state" class="stage-message" role="status">Preparing your invitation…</div>
       <div id="asset-error" class="stage-message" role="alert" hidden>The invitation images could not load. Keep the assets folder beside this page, then reload.</div>
       <span class="pan-hint" id="pan-hint" hidden>Drag to explore · Fit to see the full page</span>
-      <span class="tap-hint" id="tap-hint">Tap anywhere to continue</span>
     </section>
 
     <div class="controls" aria-label="Invitation controls">
@@ -77,14 +76,14 @@
       <div class="zoom-control">
         <label for="zoom">Zoom</label>
         <button type="button" id="zoom-out" class="zoom-step" aria-label="Zoom out" aria-controls="stage" title="Zoom out">&#8722;</button>
-        <input id="zoom" type="range" min="75" max="250" step="5" value="100">
+        <input id="zoom" type="range" min="75" max="250" step="1" value="100">
         <button type="button" id="zoom-in" class="zoom-step" aria-label="Zoom in" aria-controls="stage" title="Zoom in">+</button>
         <output id="zoom-value" for="zoom">100%</output>
         <button type="button" id="reset-view" title="Fit the current page completely in view">Fit</button>
       </div>
       <div class="music-control">
         <button type="button" class="music-button" aria-label="Play music" aria-pressed="false" aria-controls="background-music">
-          <span aria-hidden="true">&#9835;</span><span class="music-label">Music</span>
+          <span aria-hidden="true">&#9835;</span><span class="music-label">Play music</span>
         </button>
         <p id="music-note" class="music-note" role="status" hidden></p>
         <input type="file" class="music-file-input" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm" multiple aria-label="Choose local music files" hidden>
@@ -105,13 +104,13 @@
     </div>
     <div class="music-control">
       <button type="button" class="music-button" aria-label="Play music" aria-pressed="false" aria-controls="background-music">
-        <span aria-hidden="true">&#9835;</span><span class="music-label">Music</span>
+        <span aria-hidden="true">&#9835;</span><span class="music-label">Play music</span>
       </button>
       <p id="intro-music-note" class="music-note" role="status" hidden></p>
       <input type="file" class="music-file-input" accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm" multiple aria-label="Choose local music files" hidden>
     </div>
   </dialog>
   <audio id="background-music" preload="none"></audio>
-  <noscript><p class="noscript-note">Enable JavaScript to open the invitation, or <a href="Bala.pdf">read the original PDF</a>.</p></noscript>
+  <noscript><p class="noscript-note">Enable JavaScript to open the invitation, or <a href="PraneshMadhuInvitation.pdf">read the original PDF</a>.</p></noscript>
 </body>
 </html>

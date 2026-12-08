@@ -4,7 +4,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 let arguments = CommandLine.arguments
-let source = arguments.count > 1 ? arguments[1] : "Bala.pdf"
+let source = arguments.count > 1 ? arguments[1] : "PraneshMadhuInvitation.pdf"
 let output = arguments.count > 2 ? arguments[2] : "assets"
 let outputURL = URL(fileURLWithPath: output, isDirectory: true)
 

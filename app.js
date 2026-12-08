@@ -37,6 +37,8 @@ let scale = 1;
 let frame = frames.cover;
 let pan = { x: 0, y: 0 };
 let drag = null;
+let pinch = null;
+const pointers = new Map();
 let ignoreNextClick = false;
 let parked = false;
 let pose = { wrapperY: 0, cardY: 0, cardZ: "var(--card-depth)", cardRotation: 0, leaf: 0, flapOpen: false, front: true };
@@ -84,7 +86,6 @@ function fitScene() {
   constrainPan();
   stage.dataset.zoomed = String(zoom > 1 && !busy);
   byId("pan-hint").hidden = zoom <= 1 || busy;
-  byId("tap-hint").hidden = zoom > 1 || busy;
 }
 
 function constrainPan() {
@@ -136,7 +137,7 @@ function updateControls() {
   byId("play-button").setAttribute("aria-pressed", String(Boolean(playback)));
   stage.setAttribute("aria-busy", String(busy));
   stage.setAttribute("aria-disabled", String(busy || !assetsReady));
-  stage.setAttribute("aria-label", `Invitation. ${steps[currentStep].next}. Tap or press Enter to continue; drag when zoomed to pan.`);
+  stage.setAttribute("aria-label", `Invitation. ${steps[currentStep].next}. Tap or press Enter to continue; pinch with two fingers to zoom, and drag when zoomed to pan.`);
   stage.dataset.step = String(currentStep);
   fitScene();
 }
@@ -251,6 +252,7 @@ async function putAway() {
 async function performAction(direction) {
   if (busy || !assetsReady || entrance.open) return;
   if (direction < 0 && currentStep === 0) return;
+  cancelGesture();
   busy = true;
   updateControls();
   try {
@@ -311,6 +313,7 @@ async function playSequence() {
 
 function showEntrance() {
   if (busy) return;
+  cancelGesture();
   stopPlayback();
   entrance.classList.remove("entering");
   byId("enter-button").disabled = false;
@@ -358,27 +361,88 @@ for (const [id, direction] of [["zoom-out", -1], ["zoom-in", 1]]) {
   byId(id).addEventListener("click", () => {
     if (busy) return;
     stopPlayback();
-    setZoom(zoom * 100 + direction * Number(byId("zoom").step));
+    setZoom(zoom * 100 + direction * 5);
   });
 }
 byId("reset-view").addEventListener("click", () => {
   stopPlayback();
   setZoom(100, true);
 });
+function startDrag(pointerId, point, started, moved = false) {
+  drag = {
+    pointerId, x: point.x, y: point.y,
+    panX: pan.x, panY: pan.y, started, moved, canPan: zoom > 1,
+  };
+}
+
+function pinchGeometry() {
+  if (pointers.size !== 2) return null;
+  const [first, second] = [...pointers.values()];
+  if (first.type !== "touch" || second.type !== "touch") return null;
+  const bounds = stage.getBoundingClientRect();
+  return {
+    distance: Math.hypot(second.x - first.x, second.y - first.y),
+    x: (first.x + second.x) / 2 - bounds.left - bounds.width / 2,
+    y: (first.y + second.y) / 2 - bounds.top - bounds.height / 2,
+  };
+}
+
+function startPinch() {
+  const geometry = pinchGeometry();
+  if (!geometry || geometry.distance < 8) return;
+  pinch = { ...geometry, zoom, panX: pan.x, panY: pan.y };
+  stage.classList.add("pinching");
+}
+
+function endDrag() { drag = null; stage.classList.remove("dragging"); }
+function endPinch() { pinch = null; stage.classList.remove("pinching"); }
+function cancelGesture() {
+  const captured = [...pointers.keys()];
+  pointers.clear();
+  ignoreNextClick = true;
+  endDrag();
+  endPinch();
+  for (const id of captured) {
+    if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id);
+  }
+}
+
 stage.addEventListener("pointerdown", (event) => {
-  if (!event.isPrimary || busy || !assetsReady || event.button !== 0) {
+  if (busy || !assetsReady || entrance.open || event.button !== 0) {
     cancelGesture();
     return;
   }
-  stopPlayback();
-  ignoreNextClick = false;
-  drag = {
-    pointerId: event.pointerId, x: event.clientX, y: event.clientY,
-    panX: pan.x, panY: pan.y, started: event.timeStamp, moved: false, canPan: zoom > 1,
-  };
+  if (!pointers.size) {
+    stopPlayback();
+    ignoreNextClick = !event.isPrimary;
+  }
+  const point = { x: event.clientX, y: event.clientY, type: event.pointerType };
+  pointers.set(event.pointerId, point);
   stage.setPointerCapture(event.pointerId);
+  if (pointers.size === 1) {
+    startDrag(event.pointerId, point, event.timeStamp, ignoreNextClick);
+  } else {
+    ignoreNextClick = true;
+    endDrag();
+    endPinch();
+    startPinch();
+  }
 });
 stage.addEventListener("pointermove", (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, type: event.pointerType });
+  if (pointers.size > 1) {
+    if (!pinch) startPinch();
+    const geometry = pinchGeometry();
+    if (!pinch || !geometry) return;
+    setZoom(pinch.zoom * geometry.distance / pinch.distance * 100);
+    const ratio = zoom / pinch.zoom;
+    // Keep the artwork under the fingers as their distance and midpoint change.
+    pan.x = geometry.x - (pinch.x - pinch.panX) * ratio;
+    pan.y = geometry.y - (pinch.y - pinch.panY) * ratio;
+    constrainPan();
+    return;
+  }
   if (!drag || event.pointerId !== drag.pointerId) return;
   const dx = event.clientX - drag.x;
   const dy = event.clientY - drag.y;
@@ -389,21 +453,27 @@ stage.addEventListener("pointermove", (event) => {
   pan.y = drag.panY + dy;
   constrainPan();
 });
-function endDrag() { drag = null; stage.classList.remove("dragging"); }
-function cancelGesture() { ignoreNextClick = true; endDrag(); }
 stage.addEventListener("pointerup", (event) => {
-  if (!drag || event.pointerId !== drag.pointerId) return;
-  ignoreNextClick = drag.moved || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8
-    || event.timeStamp - drag.started > 550;
+  if (!pointers.has(event.pointerId)) return;
+  if (drag && event.pointerId === drag.pointerId) {
+    ignoreNextClick ||= drag.moved || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 8
+      || event.timeStamp - drag.started > 550;
+  }
+  pointers.delete(event.pointerId);
   endDrag();
+  endPinch();
+  if (pointers.size === 2) startPinch();
+  else if (pointers.size === 1) {
+    const [id, point] = [...pointers.entries()][0];
+    startDrag(id, point, event.timeStamp, true);
+  }
 });
 stage.addEventListener("pointercancel", cancelGesture);
-stage.addEventListener("lostpointercapture", () => { if (drag) cancelGesture(); });
+stage.addEventListener("lostpointercapture", (event) => {
+  if (pointers.has(event.pointerId)) cancelGesture();
+});
 stage.addEventListener("click", (event) => {
-  if (event.detail !== 0 && ignoreNextClick) {
-    ignoreNextClick = false;
-    return;
-  }
+  if (ignoreNextClick && (event.detail !== 0 || event.pointerType === "touch")) return;
   if (busy || !assetsReady || entrance.open) return;
   stopPlayback();
   performAction(1);
@@ -418,9 +488,13 @@ document.addEventListener("keydown", (event) => {
     performAction(event.key === "ArrowLeft" ? -1 : 1);
   }
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopPlayback(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { cancelGesture(); stopPlayback(); }
+});
+window.addEventListener("blur", cancelGesture);
 reducedMotion.addEventListener("change", stopPlayback);
 new ResizeObserver(() => {
+  if (pointers.size) cancelGesture();
   if (parked && !busy) {
     pose.wrapperY = parkingPosition();
     renderPaper();

@@ -34,8 +34,7 @@
       button.setAttribute("aria-pressed", String(playing));
       button.setAttribute("aria-label", label);
       button.title = tracks.length ? `${label}: ${tracks[trackIndex].name}` : label;
-      button.querySelector(".music-label").textContent = playing ? "Pause" : choosingLocalFile ? "Choose" : "Music";
-      button.querySelector("[aria-hidden]").textContent = playing ? "Ⅱ" : "♫";
+      button.querySelector(".music-label").textContent = label;
     });
   }
 
@@ -93,8 +92,8 @@
     console.error("Could not play invitation music.", error);
     choosingLocalFile = error.name !== "NotAllowedError";
     showNotice(error.name === "NotAllowedError"
-      ? "Your browser needs another tap to allow sound. Tap Music again."
-      : `Could not play ${tracks[trackIndex]?.name || "this song"}. Tap Choose to select a local audio file instead. Nothing is uploaded.`);
+      ? "Your browser needs another tap to allow sound. Tap Play music again."
+      : `Could not play ${tracks[trackIndex]?.name || "this song"}. Tap Choose music to select a local audio file instead. Nothing is uploaded.`);
     updateButtons();
   }
 
@@ -116,7 +115,7 @@
   async function startMusic() {
     if (starting || !audio.paused) return;
     if (loading && !tracks.length) {
-      showNotice("Finding your music. Tap Music once the songs are ready.");
+      showNotice("Finding your music. Tap Play music once the songs are ready.");
       return;
     }
     if (!tracks.length || audio.error) {
@@ -126,7 +125,7 @@
     if (!tracks.length) {
       showNotice(usingKnownFiles
         ? "Add your audio filenames to localSongFiles in music.js, then refresh."
-        : "Add an MP3 or another supported audio file to the song folder, then tap Music again.");
+        : "Add an MP3 or another supported audio file to the song folder, then tap Play music again.");
       return;
     }
     if (!audio.getAttribute("src") || audio.error) selectTrack(trackIndex);

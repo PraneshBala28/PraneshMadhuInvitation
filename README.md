@@ -2,6 +2,21 @@
 
 Open [index.html](index.html) directly in a modern browser, then tap **Music** to play [song/song.mp3](song/song.mp3). No server, build, packages, or internet connection is needed.
 
+## Publishing it online
+
+The invitation is a plain static site (HTML, CSS, JS, images, one MP3), so any static host works. The steps below use **GitHub Pages**, since the project already lives on GitHub.
+
+1. On GitHub, open the repository's **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Under **Branch**, choose `main` and folder `/ (root)`, then **Save**.
+4. GitHub builds and publishes the site at `https://<your-username>.github.io/<repository-name>/` within a minute or two. The **Pages** settings page shows the live URL once it's ready, and re-publishes automatically on every push to `main`.
+
+An included [.nojekyll](.nojekyll) file tells GitHub Pages to serve every file exactly as committed, skipping its default Jekyll build step (not needed for a plain static site like this one).
+
+On a static host like this, the Music button automatically plays the committed [song/song.mp3](song/song.mp3) and loops it; the optional local-folder discovery server below is for local development only, since static hosts can't run it. To change the hosted music, replace `song/song.mp3` (or edit `localSongFiles` in [music.js](music.js) for other filenames), commit, and push — the live site updates automatically.
+
+Other static hosts (Netlify, Vercel, Cloudflare Pages, any plain web server) work the same way: upload the project folder as-is and open `index.html` through the hosted URL.
+
 ## Background music
 
 ### Direct HTML playback (no server)
@@ -14,9 +29,9 @@ Some embedded previews restrict direct local media loading. If playback fails, t
 
 Playback continues when the cover intro closes and throughout the invitation sequence. There is no autoplay; every refresh starts silent. Keep the entire project folder together when moving or sharing it. Browsers can play a known local audio file but cannot automatically discover arbitrary new filenames in a folder.
 
-### Optional automatic folder discovery
+### Optional automatic folder discovery (local development only)
 
-For automatic discovery of any filename, run `python3 scripts/serve.py` and open `http://127.0.0.1:8080` (use `--port 8081` if needed). This optional Python standard-library server needs no extra packages. The HTTP version scans [song/](song/) and repeats songs in case-insensitive filename order instead of using `localSongFiles`. If the folder was empty, add a song and tap Music again; refresh after changing an existing playlist.
+For automatic discovery of any filename while working locally, run `python3 scripts/serve.py` and open `http://127.0.0.1:8080` (use `--port 8081` if needed). This optional Python standard-library server needs no extra packages. The HTTP version scans [song/](song/) and repeats songs in case-insensitive filename order instead of using `localSongFiles`. If the folder was empty, add a song and tap Music again; refresh after changing an existing playlist. Static hosts such as GitHub Pages don't run this server, so published sites always use `localSongFiles` from [music.js](music.js) instead; the Music button detects this automatically.
 
 MP3 is recommended for the widest browser support. M4A, AAC, OGG/OGA, Opus, WAV, FLAC, and WebM are also discovered by the server; decoding depends on the browser.
 

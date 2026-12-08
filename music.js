@@ -11,6 +11,7 @@
   let loading = false;
   let starting = false;
   let choosingLocalFile = false;
+  let usingKnownFiles = false;
   audio.volume = .35;
 
   function showNotice(message) {
@@ -43,56 +44,61 @@
     audio.load();
   }
 
-  async function discoverMusic() {
-    if (location.protocol === "file:") {
-      tracks = localSongFiles.map((name) => ({ name, url: `song/${encodeURIComponent(name)}` }));
-      trackIndex = 0;
-      updateButtons();
-      return;
-    }
-    loading = true;
-    updateButtons();
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
-    try {
-      const response = await fetch("api/songs", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error(`Song discovery returned HTTP ${response.status}.`);
-      const data = await response.json();
-      if (!Array.isArray(data.tracks) || !data.tracks.every((track) =>
-        track && typeof track.name === "string" && typeof track.url === "string"
-        && track.url.startsWith("song/"))) {
-        throw new Error("The song list is not in the expected format.");
-      }
-      tracks = data.tracks;
-      trackIndex = 0;
-      if (tracks.length) selectTrack(0);
-      else {
-        audio.removeAttribute("src");
-        audio.load();
-      }
-    } finally {
-      clearTimeout(timeout);
-      loading = false;
-      updateButtons();
-    }
+  function useKnownFiles() {
+    usingKnownFiles = true;
+    tracks = localSongFiles.map((name) => ({ name, url: `song/${encodeURIComponent(name)}` }));
+    trackIndex = 0;
   }
 
-  function reportDiscoveryError(error) {
-    console.error("Could not discover invitation music.", error);
-    showNotice(location.protocol === "file:"
-      ? "Could not load local music. Keep the song folder beside index.html and check the filenames in music.js."
-      : "Could not read the song folder. Run python3 scripts/serve.py and tap Music to try again.");
+  async function discoverMusic() {
+    usingKnownFiles = false;
+    // The optional local dev server (scripts/serve.py) exposes live folder
+    // discovery at this URL. On a plain static host (GitHub Pages, a CDN, or
+    // a double-clicked file:// page) this endpoint simply doesn't exist, so
+    // any failure here is expected and falls back to the committed playlist
+    // below rather than treating it as an error.
+    if (location.protocol !== "file:") {
+      loading = true;
+      updateButtons();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
+      try {
+        const response = await fetch("api/songs", { cache: "no-store", signal: controller.signal });
+        if (response.ok) {
+          const data = await response.json();
+          if (Array.isArray(data.tracks) && data.tracks.every((track) =>
+            track && typeof track.name === "string" && typeof track.url === "string"
+            && track.url.startsWith("song/"))) {
+            tracks = data.tracks;
+            trackIndex = 0;
+            if (tracks.length) selectTrack(0);
+            else {
+              audio.removeAttribute("src");
+              audio.load();
+            }
+            loading = false;
+            updateButtons();
+            return;
+          }
+        }
+      } catch (error) {
+        console.info("Live song discovery is unavailable; using the committed playlist instead.", error);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    useKnownFiles();
+    loading = false;
+    updateButtons();
   }
 
   function reportPlaybackError(error) {
     audio.pause();
     console.error("Could not play invitation music.", error);
-    choosingLocalFile = location.protocol === "file:" && error.name !== "NotAllowedError";
+    choosingLocalFile = error.name !== "NotAllowedError";
     showNotice(error.name === "NotAllowedError"
       ? "Your browser needs another tap to allow sound. Tap Music again."
-      : choosingLocalFile
-        ? `Could not load ${tracks[trackIndex]?.name || "this song"} directly. Tap Choose to select a local audio file. Nothing is uploaded.`
-        : `Could not play ${tracks[trackIndex]?.name || "this song"}. Check that it is in the song folder and is a valid, browser-supported audio file, then refresh.`);
+      : `Could not play ${tracks[trackIndex]?.name || "this song"}. Tap Choose to select a local audio file instead. Nothing is uploaded.`);
     updateButtons();
   }
 
@@ -117,15 +123,10 @@
       return;
     }
     if (!tracks.length || audio.error) {
-      try {
-        await discoverMusic();
-      } catch (error) {
-        reportDiscoveryError(error);
-        return;
-      }
+      await discoverMusic();
     }
     if (!tracks.length) {
-      showNotice(location.protocol === "file:"
+      showNotice(usingKnownFiles
         ? "Add your audio filenames to localSongFiles in music.js, then refresh."
         : "Add an MP3 or another supported audio file to the song folder, then tap Music again.");
       return;
@@ -164,5 +165,5 @@
     if (audio.error) reportPlaybackError(audio.error);
   });
   updateButtons();
-  discoverMusic().catch(reportDiscoveryError);
+  discoverMusic();
 })();

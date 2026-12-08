@@ -12,6 +12,8 @@
   let starting = false;
   let choosingLocalFile = false;
   let usingKnownFiles = false;
+  let playlistInUse = false;
+  let musicInteracted = false;
   audio.volume = .35;
 
   function showNotice(message) {
@@ -23,7 +25,7 @@
 
   function updateButtons() {
     const playing = !audio.paused && !audio.ended;
-    const busy = loading || starting;
+    const busy = starting || (loading && !tracks.length);
     const label = busy ? "Loading music" : playing ? "Pause music"
       : choosingLocalFile ? "Choose music" : "Play music";
     buttons.forEach((button) => {
@@ -51,45 +53,39 @@
   }
 
   async function discoverMusic() {
-    usingKnownFiles = false;
-    // The optional local dev server (scripts/serve.py) exposes live folder
-    // discovery at this URL. On a plain static host (GitHub Pages, a CDN, or
-    // a double-clicked file:// page) this endpoint simply doesn't exist, so
-    // any failure here is expected and falls back to the committed playlist
-    // below rather than treating it as an error.
-    if (location.protocol !== "file:") {
-      loading = true;
-      updateButtons();
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      try {
-        const response = await fetch("api/songs", { cache: "no-store", signal: controller.signal });
-        if (response.ok) {
-          const data = await response.json();
-          if (Array.isArray(data.tracks) && data.tracks.every((track) =>
-            track && typeof track.name === "string" && typeof track.url === "string"
-            && track.url.startsWith("song/"))) {
-            tracks = data.tracks;
-            trackIndex = 0;
-            if (tracks.length) selectTrack(0);
-            else {
-              audio.removeAttribute("src");
-              audio.load();
-            }
-            loading = false;
-            updateButtons();
-            return;
-          }
-        }
-      } catch (error) {
-        console.info("Live song discovery is unavailable; using the committed playlist instead.", error);
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-    useKnownFiles();
-    loading = false;
+    if (location.protocol === "file:") return;
+    loading = true;
     updateButtons();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch("api/songs", { cache: "no-store", signal: controller.signal });
+      if (response.status === 404 || response.status === 405) return;
+      if (!response.ok) throw new Error(`Song discovery returned HTTP ${response.status}.`);
+      const data = await response.json();
+      if (!Array.isArray(data.tracks) || !data.tracks.every((track) =>
+        track && typeof track.name === "string" && typeof track.url === "string"
+        && track.url.startsWith("song/"))) {
+        throw new Error("Song discovery returned an invalid playlist.");
+      }
+      // An early opening tap must not wait for the network or have its song replaced.
+      if (playlistInUse) return;
+      usingKnownFiles = false;
+      tracks = data.tracks;
+      trackIndex = 0;
+      if (tracks.length) selectTrack(0);
+      else {
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    } catch (error) {
+      console.error("Could not discover songs.", error);
+      showNotice("Could not read the song folder. The listed music is still available; check the server and refresh to rescan.");
+    } finally {
+      clearTimeout(timeout);
+      loading = false;
+      updateButtons();
+    }
   }
 
   function reportPlaybackError(error) {
@@ -103,6 +99,7 @@
   }
 
   async function playCurrentTrack() {
+    playlistInUse = true;
     starting = true;
     showNotice("");
     updateButtons();
@@ -116,13 +113,14 @@
     }
   }
 
-  async function toggleMusic() {
-    if (loading || starting) return;
-    if (!audio.paused) {
-      audio.pause();
+  async function startMusic() {
+    if (starting || !audio.paused) return;
+    if (loading && !tracks.length) {
+      showNotice("Finding your music. Tap Music once the songs are ready.");
       return;
     }
     if (!tracks.length || audio.error) {
+      playlistInUse = false;
       await discoverMusic();
     }
     if (!tracks.length) {
@@ -131,15 +129,21 @@
         : "Add an MP3 or another supported audio file to the song folder, then tap Music again.");
       return;
     }
-    if (!audio.getAttribute("src")) selectTrack(trackIndex);
+    if (!audio.getAttribute("src") || audio.error) selectTrack(trackIndex);
     await playCurrentTrack();
   }
+
+  document.addEventListener("invitation:open", () => {
+    if (!musicInteracted && !choosingLocalFile) startMusic();
+  }, { once: true });
 
   buttons.forEach((button) => {
     const input = button.parentElement.querySelector(".music-file-input");
     button.addEventListener("click", () => {
+      musicInteracted = true;
       if (choosingLocalFile) input.click();
-      else toggleMusic();
+      else if (!audio.paused) audio.pause();
+      else startMusic();
     });
     input.addEventListener("change", () => {
       const files = [...input.files];
@@ -164,6 +168,7 @@
   audio.addEventListener("error", () => {
     if (audio.error) reportPlaybackError(audio.error);
   });
+  useKnownFiles();
   updateButtons();
   discoverMusic();
 })();

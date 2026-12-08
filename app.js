@@ -39,13 +39,14 @@ let pan = { x: 0, y: 0 };
 let drag = null;
 let ignoreNextClick = false;
 let parked = false;
-let pose = { wrapperY: 0, cardY: 0, cardZ: 10, cardRotation: 0, leaf: 0, flapOpen: false, front: true };
+let pose = { wrapperY: 0, cardY: 0, cardZ: "var(--card-depth)", cardRotation: 0, leaf: 0, flapOpen: false, front: true };
 
-async function settle(milliseconds) {
+async function settle(root = stage) {
   if (reducedMotion.matches) return;
-  const duration = milliseconds
-    ?? parseFloat(getComputedStyle(byId("scene-fit")).transitionDuration) * 1000 + 50;
-  await new Promise((resolve) => setTimeout(resolve, duration));
+  await Promise.all(root.getAnimations({ subtree: true }).map((animation) =>
+    animation.finished.catch((error) => {
+      if (error.name !== "AbortError") throw error;
+    })));
 }
 
 function setPerspective(enabled) {
@@ -66,10 +67,10 @@ function renderPaper() {
   byId("assembly").style.transform = `rotateY(${pose.front ? 180 : 0}deg)`;
   byId("wrapper").style.transform = `translate3d(0, ${pose.wrapperY}px, 0)`;
   byId("wrapper-top").style.transform = pose.flapOpen
-    ? "translateZ(2px) rotateX(0deg)"
-    : "translateZ(26px) rotateX(-180deg)";
-  byId("booklet").style.transform = `translate3d(0, ${pose.cardY}px, ${pose.cardZ}px) rotateX(${pose.cardRotation}deg)`;
-  byId("booklet-leaf").style.transform = `translateZ(2px) rotateX(${pose.leaf}deg)`;
+    ? "translateZ(var(--open-flap-depth)) rotateX(0deg)"
+    : "translateZ(var(--flap-depth)) rotateX(-180deg)";
+  byId("booklet").style.transform = `translate3d(0, ${pose.cardY}px, ${pose.cardZ}) rotateX(${pose.cardRotation}deg)`;
+  byId("booklet-leaf").style.transform = `translateZ(var(--leaf-depth)) rotateX(${pose.leaf}deg)`;
   stage.dataset.lifted = String(parked || pose.cardY < 0);
 }
 
@@ -94,26 +95,28 @@ function constrainPan() {
   byId("scene-pan").style.transform = `translate(${pan.x}px, ${pan.y}px)`;
 }
 
-function resetZoom() {
-  zoom = 1;
-  pan = { x: 0, y: 0 };
-  byId("zoom").value = "100";
-  byId("zoom-value").textContent = "100%";
+function syncZoomControls() {
+  const slider = byId("zoom");
+  slider.value = String(Math.round(zoom * 100));
+  byId("zoom-value").textContent = `${slider.value}%`;
+  byId("zoom-out").disabled = busy || zoom * 100 <= Number(slider.min);
+  byId("zoom-in").disabled = busy || zoom * 100 >= Number(slider.max);
+}
+
+function setZoom(percent, resetPan = false) {
+  const slider = byId("zoom");
+  const increment = Number(slider.step);
+  zoom = Math.max(Number(slider.min), Math.min(Number(slider.max),
+    Math.round(percent / increment) * increment)) / 100;
+  if (resetPan) pan = { x: 0, y: 0 };
+  syncZoomControls();
+  fitScene();
 }
 
 function focusFrame(name, preserveZoom = false) {
   frame = frames[name];
   if (preserveZoom) pan.y = 0;
-  else {
-    resetZoom();
-    if ((name === "english" || name === "tamil") && stage.clientWidth < 600) {
-      const fullFit = Math.min((stage.clientWidth - 28) / CARD_WIDTH, (stage.clientHeight - 28) / CARD_HEIGHT);
-      const heightFit = (stage.clientHeight - 28) / CARD_HEIGHT;
-      zoom = Math.max(1, Math.floor(Math.min(2, heightFit / fullFit) * 20) / 20);
-      byId("zoom").value = String(Math.round(zoom * 100));
-      byId("zoom-value").textContent = `${Math.round(zoom * 100)}%`;
-    }
-  }
+  else setZoom(100, true);
   stage.dataset.frame = name;
   fitScene();
 }
@@ -125,6 +128,7 @@ function updateControls() {
   byId("play-button").disabled = !assetsReady || (busy && !playback);
   byId("entrance-button").disabled = busy;
   byId("zoom").disabled = busy;
+  syncZoomControls();
   byId("reset-view").disabled = busy;
   byId("play-icon").textContent = playback ? "Ⅱ" : "▷";
   byId("play-label").textContent = playback ? "Pause the sequence" : "Play the whole sequence";
@@ -147,7 +151,7 @@ async function extractCard() {
   parked = true;
   pose.wrapperY = parkingPosition();
   pose.cardY = 0;
-  pose.cardZ = 24;
+  pose.cardZ = "var(--card-lift)";
   renderPaper();
   focusFrame("card");
   await settle();
@@ -158,10 +162,10 @@ async function insertCard() {
   parked = false;
   pose.wrapperY = 0;
   pose.cardY = PULL_Y;
-  pose.cardZ = 24;
+  pose.cardZ = "var(--card-lift)";
   renderPaper();
   await settle();
-  pose.cardZ = 10;
+  pose.cardZ = "var(--card-depth)";
   renderPaper();
   await settle();
   pose.cardY = 0;
@@ -220,7 +224,6 @@ async function transitionTo(target) {
     await settle();
   }
   currentStep = target;
-  focusFrame(steps[currentStep].frame, readingPan);
 }
 
 async function putAway() {
@@ -321,8 +324,9 @@ async function enterInvitation(animate = true) {
   byId("enter-button").disabled = true;
   byId("intro-cover").disabled = true;
   if (animate) {
+    document.dispatchEvent(new Event("invitation:open"));
     entrance.classList.add("entering");
-    await settle(750);
+    await settle(entrance);
   }
   entrance.close();
   stage.focus({ preventScroll: true });
@@ -346,15 +350,20 @@ coverImage.addEventListener("error", () => { byId("cover-error").hidden = false;
 if (coverImage.complete && !coverImage.naturalWidth) byId("cover-error").hidden = false;
 
 byId("zoom").addEventListener("input", (event) => {
+  const percent = Number(event.target.value);
   stopPlayback();
-  zoom = Number(event.target.value) / 100;
-  byId("zoom-value").textContent = `${event.target.value}%`;
-  fitScene();
+  setZoom(percent);
 });
+for (const [id, direction] of [["zoom-out", -1], ["zoom-in", 1]]) {
+  byId(id).addEventListener("click", () => {
+    if (busy) return;
+    stopPlayback();
+    setZoom(zoom * 100 + direction * Number(byId("zoom").step));
+  });
+}
 byId("reset-view").addEventListener("click", () => {
   stopPlayback();
-  resetZoom();
-  fitScene();
+  setZoom(100, true);
 });
 stage.addEventListener("pointerdown", (event) => {
   if (!event.isPrimary || busy || !assetsReady || event.button !== 0) {

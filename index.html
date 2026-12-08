@@ -7,8 +7,8 @@
   <meta name="description" content="Open the illustrated cover and discover a traditional Tamil wedding invitation.">
   <title>The wedding invitation</title>
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
   <script src="music.js" defer></script>
+  <script src="app.js" defer></script>
 </head>
 <body>
   <main class="experience" id="experience" aria-label="Wedding invitation">
@@ -76,7 +76,9 @@
       </div>
       <div class="zoom-control">
         <label for="zoom">Zoom</label>
+        <button type="button" id="zoom-out" class="zoom-step" aria-label="Zoom out" aria-controls="stage" title="Zoom out">&#8722;</button>
         <input id="zoom" type="range" min="75" max="250" step="5" value="100">
+        <button type="button" id="zoom-in" class="zoom-step" aria-label="Zoom in" aria-controls="stage" title="Zoom in">+</button>
         <output id="zoom-value" for="zoom">100%</output>
         <button type="button" id="reset-view" title="Fit the current page completely in view">Fit</button>
       </div>
@@ -97,7 +99,7 @@
       <button type="button" id="intro-cover" class="cover-picture" aria-label="Open the invitation">
         <img id="cover-image" src="assets/wrapper-front.png" alt="The invitation's illustrated temple cover.">
       </button>
-      <p id="entrance-description">Tap the cover to open your invitation.</p>
+      <p id="entrance-description">Tap the cover to open your invitation with music.</p>
       <p id="cover-error" role="status" hidden>The cover image could not load. You can still continue below or open the original PDF.</p>
       <button type="button" id="enter-button" class="enter-button">Open invitation <span aria-hidden="true">↗</span></button>
     </div>

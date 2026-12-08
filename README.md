@@ -1,6 +1,6 @@
 # Bala invitation: an interactive cover experience
 
-Open [index.html](index.html) directly in a modern browser, then tap **Music** to play [song/song.mp3](song/song.mp3). No server, build, packages, or internet connection is needed.
+Open [index.html](index.html) directly in a modern browser, then tap **Open invitation** (or the cover) to open it and play [song/song.mp3](song/song.mp3). No server, build, packages, or internet connection is needed.
 
 ## Publishing it online
 
@@ -22,20 +22,20 @@ Other static hosts (Netlify, Vercel, Cloudflare Pages, any plain web server) wor
 ### Direct HTML playback (no server)
 
 1. Keep your MP3 at [song/song.mp3](song/song.mp3). To change the music, replace that file while keeping its name, then refresh.
-2. Open [index.html](index.html) directly and tap **Music**. Tap **Pause** to pause; the song loops continuously.
+2. Open [index.html](index.html) directly and tap **Open invitation** or the cover. Music starts with that tap and loops continuously. The **Music/Pause** buttons also let you start or pause it independently.
 3. For other filenames or multiple songs, edit `localSongFiles` near the top of [music.js](music.js), for example `["welcome.mp3", "celebration.mp3"]`. Put those files directly in [song/](song/) and refresh. They play in the listed order and repeat the whole playlist; spaces and Unicode filenames are supported.
 
 Some embedded previews restrict direct local media loading. If playback fails, the button changes to **Choose**: select your song (or multiple songs) from the file picker. It uses local browser object URLs, not an upload or server, and loops the selected music. Cancelling leaves the selection unchanged. Selected-file access lasts for this page visit; after refreshing, a restricted preview may require choosing again.
 
-Playback continues when the cover intro closes and throughout the invitation sequence. There is no autoplay; every refresh starts silent. Keep the entire project folder together when moving or sharing it. Browsers can play a known local audio file but cannot automatically discover arbitrary new filenames in a folder.
+Every refresh starts silent until you open the invitation or tap Music. Opening starts playback immediately within that gesture, before the animation, to satisfy browser sound restrictions. If sound is blocked, tap Music again as prompted. Playback continues throughout the invitation sequence. Reopening the intro never restarts a playing song or overrides a manual pause; Escape dismisses the intro without starting music. Keep the entire project folder together when moving or sharing it. Browsers can play a known local audio file but cannot automatically discover arbitrary new filenames in a folder.
 
 ### Optional automatic folder discovery (local development only)
 
-For automatic discovery of any filename while working locally, run `python3 scripts/serve.py` and open `http://127.0.0.1:8080` (use `--port 8081` if needed). This optional Python standard-library server needs no extra packages. The HTTP version scans [song/](song/) and repeats songs in case-insensitive filename order instead of using `localSongFiles`. If the folder was empty, add a song and tap Music again; refresh after changing an existing playlist. Static hosts such as GitHub Pages don't run this server, so published sites always use `localSongFiles` from [music.js](music.js) instead; the Music button detects this automatically.
+For automatic discovery of any filename while working locally, run `python3 scripts/serve.py` and open `http://127.0.0.1:8080` (use `--port 8081` if needed). This optional Python standard-library server needs no extra packages. The HTTP version scans [song/](song/) and repeats songs in case-insensitive filename order instead of using `localSongFiles`. If you open before discovery finishes, it starts the listed song without waiting and keeps that playlist for the visit. If the folder was empty, add a song and tap Music again; refresh after changing an existing playlist. Static hosts such as GitHub Pages don't run this server, so published sites always use `localSongFiles` from [music.js](music.js) instead; this is detected automatically.
 
 MP3 is recommended for the widest browser support. M4A, AAC, OGG/OGA, Opus, WAV, FLAC, and WebM are also discovered by the server; decoding depends on the browser.
 
-The server discovers files on request and supports media byte-range requests. Hidden files, subfolders, symlinks, and non-audio files are ignored. It listens only on your own computer (`127.0.0.1`); sharing the invitation publicly requires hosting with the equivalent song-list endpoint.
+The server discovers files on request and supports media byte-range requests. Hidden files, subfolders, symlinks, and non-audio files are ignored. It listens only on your own computer (`127.0.0.1`); public static hosting uses the listed songs without requiring this endpoint.
 
 A generic static server does not provide the optional HTTP mode's `api/songs` endpoint. Direct HTML playback does not use this endpoint at all. Missing songs, empty folders, discovery failures, unsupported/corrupt audio, and blocked playback show a clear message.
 
@@ -46,17 +46,17 @@ Server tests: `python3 -B -m unittest discover -s scripts -p 'test_serve.py'`.
 - Faithful PNG renders of all three pages of [Bala.pdf](Bala.pdf), in [assets](assets/).
 - An introduction using the actual [illustrated invitation cover](assets/wrapper-front.png) on every load and refresh. Tapping it begins by turning the cover over. The former temple-door and Sketchfab introductions have been removed; the supplied temple image files remain untouched.
 - The original [banana-leaf cutout](assets/banana-leaves.png) over a slightly deeper sandalwood background, shared by the introduction and simulation. The background kolam has been removed; the supplied source image remains untouched. Leaves stay behind the paper and cannot intercept taps.
-- Stronger contact and cast shadows, thin paper edges, and a fading lift-shadow layer. Only the shadow layer's opacity animates, avoiding per-frame box-shadow interpolation and preserving the paper's 3D transforms.
-- Gentler 1.4-second paper/camera transitions. Sequence waits follow the computed CSS duration plus a 50 ms settling buffer, so actions do not overlap when animation timing changes. Reduced-motion mode skips the animation waits.
+- Stronger contact and cast shadows, closely stacked paper faces, and a fading lift-shadow layer. The folded tabs and pocket stay outside the inner card without exaggerated air gaps. Only the shadow layer's opacity animates, avoiding per-frame box-shadow interpolation and preserving the paper's 3D transforms.
+- Gentle 1.4-second paper/camera transitions with soft starts and stops. Actions wait for the actual animations to finish, including reading-page fades, instead of guessing with timers. A consistent perspective projection avoids a snap when returning to the straight-on resting angle. Manual zoom responds in 220 ms; dragging tracks the pointer immediately. Reduced-motion mode skips animations and waits.
 - A full-viewport invitation with compact controls, without a title panel, step list, or surrounding dashboard.
 - A straight-on camera and maximum fully-visible cover/card framing. The cover stays a folded pocket: only its top flap opens, and the card slides out through the top before being centered.
 - The card opens into a spread, then the camera zooms to the English upper half. The next action pans down to the Tamil lower half without turning the paper.
-- Stationary reading views hide the neighbouring half so it cannot appear as an extra white strip. Both halves remain visible during opening and panning.
+- Reading views gently fade the neighbouring half as the camera moves, avoiding an extra white strip or a sudden pop when motion stops. Both halves are visible in the open spread.
 - The family-details back follows. The final action alone changes to perspective, turns the card face up, reinserts it, closes the top flap, and returns to a straight-on cover view.
-- Playback with longer pauses for reading, previous/next controls, 75–250% zoom, drag-to-pan while zoomed, and a Fit control. Phone reading views automatically zoom up to 200%, limited by the available height, and allow horizontal panning. Moving between English and Tamil preserves the chosen zoom. Fit always maximizes the current complete panel or spread without cropping it.
+- Playback with longer pauses for reading, previous/next controls, 75–250% zoom, drag-to-pan while zoomed, and a Fit control. The slider and accessible minus/plus buttons adjust zoom in 5% steps. Reading views start at 100% Fit on phones and desktops, with the entire selected panel visible. Moving between English and Tamil preserves manually chosen zoom. Fit always maximizes the current complete panel or spread without cropping it.
 - A simple tap/click anywhere in the simulation advances exactly like Next. Drags over 8 pixels, long presses over 550 ms, cancelled gestures, multi-touch, and taps during animation do not advance it. Controls remain independent.
 - The original PDF remains available; Read artwork and its separate viewer have been removed. Full extracted print sheets are still preserved in [assets](assets/).
-- Shared bottom-right Music/Pause controls on the introduction and simulation, backed by the [song folder](song/) and a looping audio playlist. Sound starts only after a tap.
+- Shared bottom-right Music/Pause controls on the introduction and simulation, backed by the [song folder](song/) and a looping audio playlist. Sound starts with the first opening tap unless you have already used the music controls.
 - Responsive portrait/landscape layouts, keyboard controls, and reduced-motion support. Left/right arrows navigate when focus is not on another interactive control. Enter/Space advance the focused simulation. Escape dismisses the cover introduction.
 
 Every refresh starts again at the cover introduction and the closed invitation. No browser storage is read or written; old visit preferences are ignored. **Invitation cover** can also replay the introduction without resetting your current reading position.
